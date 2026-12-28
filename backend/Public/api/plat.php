@@ -23,7 +23,9 @@ require_once __DIR__ . '/../../config/db_init.php';
 
 use App\Controller\PlatController;
 use App\Repository\Plat\SqlPlatRepository;
-
+use App\Middleware\AuthMiddleware;
+use App\Repository\Users\SqlUserRepository;
+use App\Services\JwtService;
 
 $platRepo = new SqlPlatRepository($pdo);
 $controller = new PlatController($platRepo);
@@ -42,11 +44,14 @@ switch ($method) {
 
         break;
     case 'POST':
-        $controller->save();
-        break;
-
     case 'DELETE':
-        $controller->delete();
+        $authMiddleware = new AuthMiddleware(new JwtService(), new SqlUserRepository($pdo));
+        $authMiddleware->authenticateAndAuthorized([1, 3]);
+        if ($method === 'POST') {
+            $controller->save();
+        } else {
+            $controller->delete();
+        }
         break;
 
     default:

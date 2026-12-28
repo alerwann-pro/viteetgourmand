@@ -6,7 +6,7 @@ $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
 if ($origin === 'https://viteetgourmand.vercel.app' || preg_match('/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/', $origin)) {
     header("Access-Control-Allow-Origin: " . $origin);
     header("Access-Control-Allow-Credentials: true");
-    header("Access-Control-Allow-Methods: GET, POST, OPTIONS");
+    header("Access-Control-Allow-Methods: GET, POST,DELETE, OPTIONS");
     header("Access-Control-Allow-Headers: Content-Type, Authorization");
 }
 
@@ -45,17 +45,21 @@ $mailer = new MailerService($resend);
 $jwtService = new JwtService();
 
 $authMiddleware = new AuthMiddleware($jwtService, $userRepo);
-
-$userId = $authMiddleware->handle();
-
-$user = $userRepo->findById($userId);
-$userRole = $user->getRoleId();
-
-
 $commandeRepo = new SqlCommandeRepository($pdo);
 $modifRepos = new SqlModifCommandeRepository($pdo);
 $orderManager = new OrderManager(commandeRepo: $commandeRepo, modifRepo: $modifRepos);
+
+
+
+
+$user = $authMiddleware->authenticate();
+
+$userId = $user->getUtilisateurID();
+$userRole = $user->getRoleId();
+
 $controller = new CommandeController($commandeRepo, $mailer, $user, $orderManager);
+
+
 
 $method = $_SERVER['REQUEST_METHOD'];
 

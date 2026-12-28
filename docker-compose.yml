@@ -31,6 +31,7 @@ services:
       MAIL_HOST: mailpit
       MAIL_PORT: 1025
       API_RESEND: ${API_RESEND}
+      JWT_KEY: ${JWT_KEY}
     networks:
       - app-network
 

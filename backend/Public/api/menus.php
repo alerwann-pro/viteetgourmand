@@ -26,7 +26,9 @@ use App\Repository\Menu\SqlMenuRepository;
 use App\Controller\MenuController;
 
 
-
+use App\Middleware\AuthMiddleware;
+use App\Repository\Users\SqlUserRepository;
+use App\Services\JwtService;
 
 $menuRepository = new SqlMenuRepository($pdo);
 $controller = new MenuController($menuRepository);
@@ -45,6 +47,8 @@ switch ($method) {
         }
         break;
     case 'POST':
+        $authMiddleware = new AuthMiddleware(new JwtService(), new SqlUserRepository($pdo));
+        $authMiddleware->authenticateAndAuthorized([1, 3]);
         $controller->createMenu();
         break;
 

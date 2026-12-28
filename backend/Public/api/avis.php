@@ -19,11 +19,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 }
 
 require_once __DIR__ . '/../../vendor/autoload.php';
-
 require_once __DIR__ . '/../../config/db_init.php';
 
 use App\Repository\Avis\SqlAvisRepository;
 use App\Controller\AvisController;
+
+use App\Middleware\AuthMiddleware;
+use App\Repository\Users\SqlUserRepository;
+use App\Services\JwtService;
+
+
 
 $aviRepository = new SqlAvisRepository($pdo);
 $controller = new AvisController($aviRepository);
@@ -42,6 +47,8 @@ switch ($method) {
         break;
 
     case 'POST':
+        $authMiddleware = new AuthMiddleware(new JwtService(), new SqlUserRepository($pdo));
+        $authMiddleware->authenticate();
         if (isset($_GET['avisId'])) {
             $controller->updateAvis();
             break;

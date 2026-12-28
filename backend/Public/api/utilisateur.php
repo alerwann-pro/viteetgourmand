@@ -31,7 +31,7 @@ use App\Services\JwtService;
 
 use App\Controller\UtilisateurController;
 
-
+use App\Middleware\AuthMiddleware;
 
 $authRepo = new SqlAuthRepository($pdo);
 $userRepository = new SqlUserRepository($pdo);
@@ -46,22 +46,34 @@ $controller = new UtilisateurController($userRepository, $authService, $mailerSe
 
 $method = $_SERVER['REQUEST_METHOD'];
 
+$authorize = static function (array $roles) use ($pdo): void {
+    $authMiddleware = new AuthMiddleware(new JwtService(), new SqlUserRepository($pdo));
+    $authMiddleware->authenticateAndAuthorized($roles);
+};
+
 switch ($method) {
     case 'GET':
         if (isset($_GET['id'])) {
             $controller->getOneById();
-        } else
-        if (isset($_GET['notUser'])) {
-            $controller->getAllNotUser();
         } else {
-            $controller->getAllUtilisateurs();
+            $authorize([1, 3]);
+            if (isset($_GET['notUser'])) {
+                $controller->getAllNotUser();
+            } else {
+                $controller->getAllUtilisateurs();
+            }
+            break;
         }
-        break;
-
     case 'POST':
+
+
         if (isset($_GET['token'])) {
+            $authMiddleware = new AuthMiddleware(new JwtService(), new SqlUserRepository($pdo));
+            $authMiddleware->authenticate();
             $controller->updatePassword();
         } else if (isset($_GET['id'])) {
+            $authMiddleware = new AuthMiddleware(new JwtService(), new SqlUserRepository($pdo));
+            $authMiddleware->authenticate();
             $controller->updateOne();
         } else {
             $controller->createUtilisateur();
@@ -69,6 +81,7 @@ switch ($method) {
         break;
 
     case 'PUT':
+        $authorize([1, 3]);
         if (isset($_GET['id'])) {
             $controller->updateOne();
         }

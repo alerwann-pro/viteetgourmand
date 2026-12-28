@@ -28,21 +28,17 @@ use App\Repository\Users\SqlUserRepository;
 
 use App\Repository\Auth\SqlAuthRepository;
 
-use App\Services\AuthService;
-use App\Services\MailerService;
+use App\Services\JwtService;
 
 
 
-$userRepository = new SqlUserRepository($pdo);
+
 
 $authRepo = new SqlAuthRepository($pdo);
-
-
-$resend = Resend::client(getenv('API_RESEND'));
-$mailerService = new MailerService($resend);
-$authService = new AuthService($userRepository, $authRepo, $mailerService);
-$authMiddleware = new AuthMiddleware($authService);
+$jwtService = new JwtService();
 $userRepository = new SqlUserRepository($pdo);
+$authMiddleware = new AuthMiddleware($jwtService, $userRepository);
+
 
 
 $userId = $authMiddleware->handle();

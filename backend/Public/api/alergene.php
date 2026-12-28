@@ -6,7 +6,7 @@ $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
 if ($origin === 'https://viteetgourmand.vercel.app' || preg_match('/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/', $origin)) {
     header("Access-Control-Allow-Origin: " . $origin);
     header("Access-Control-Allow-Credentials: true");
-    header("Access-Control-Allow-Methods: POST,PUT, OPTIONS");
+    header("Access-Control-Allow-Methods: GET, POST,DELETE, OPTIONS");
     header("Access-Control-Allow-Headers: Content-Type, Authorization");
 }
 
@@ -26,33 +26,38 @@ require_once __DIR__ . '/../../config/db_init.php';
 use App\Repository\Alergene\SqlAlergeneRepository;
 use App\Controller\AlergeneController;
 
+use App\Middleware\AuthMiddleware;
+use App\Repository\Users\SqlUserRepository;
+use App\Services\JwtService;
+
+
 $alergeneRepo = new SqlAlergeneRepository($pdo);
 $controller = new AlergeneController($alergeneRepo);
 
 $method = $_SERVER['REQUEST_METHOD'];
 
 switch ($method) {
-
-
     case 'GET':
-
         if (isset($_GET['id'])) {
             $controller->getOneById();
         } else {
             $controller->getAllalergene();
         }
-
         break;
+
     case 'POST':
-        $controller->createAlergene();
-        break;
-
     case 'DELETE':
-        $controller->deleteOne();
+        $authMiddleware = new AuthMiddleware(new JwtService(), new SqlUserRepository($pdo));
+        $authMiddleware->authenticateAndAuthorized([1, 3]);
+
+        if ($method === 'POST') {
+            $controller->createAlergene();
+        } else {
+            $controller->deleteOne();
+        }
         break;
 
     default:
-
         http_response_code(405);
         echo json_encode(["message" => "Méthode non autorisée."]);
         break;

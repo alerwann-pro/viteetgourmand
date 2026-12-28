@@ -24,6 +24,9 @@ require_once __DIR__ . '/../../config/db_init.php';
 use App\Repository\Regime\SqlRegimeRepository;
 use App\Controller\RegimeController;
 
+use App\Middleware\AuthMiddleware;
+use App\Repository\Users\SqlUserRepository;
+use App\Services\JwtService;
 
 
 
@@ -46,11 +49,14 @@ switch ($method) {
         break;
 
     case 'POST':
-        $controller->save();
-        break;
-
     case 'DELETE':
-        $controller->delete();
+        $authMiddleware = new AuthMiddleware(new JwtService(), new SqlUserRepository($pdo));
+        $authMiddleware->authenticateAndAuthorized([1, 3]);
+        if ($method === 'POST') {
+            $controller->save();
+        } else {
+            $controller->delete();
+        }
         break;
 
     default:
