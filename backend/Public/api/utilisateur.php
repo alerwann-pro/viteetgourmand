@@ -27,6 +27,7 @@ use App\Repository\Auth\SqlAuthRepository;
 
 use App\Services\AuthService;
 use App\Services\MailerService;
+use App\Services\JwtService;
 
 use App\Controller\UtilisateurController;
 
@@ -38,7 +39,8 @@ $userRepository = new SqlUserRepository($pdo);
 $resend = Resend::client(getenv('API_RESEND'));
 $mailerService = new MailerService($resend);
 
-$authService = new AuthService($userRepository, $authRepo, $mailerService);
+$jwtService = new JwtService();
+$authService = new AuthService($userRepository, $jwtService);
 
 $controller = new UtilisateurController($userRepository, $authService, $mailerService);
 
@@ -48,7 +50,7 @@ switch ($method) {
     case 'GET':
         if (isset($_GET['id'])) {
             $controller->getOneById();
-        }
+        } else
         if (isset($_GET['notUser'])) {
             $controller->getAllNotUser();
         } else {

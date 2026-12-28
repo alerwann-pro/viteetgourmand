@@ -29,18 +29,21 @@ use App\Services\AuthService;
 use App\Services\MailerService;
 
 use App\Controller\AuthController;
+use App\Services\JwtService;
+use App\Services\PasswordResetService;
 
 $userRepository = new SqlUserRepository($pdo);
 
 $authRepo = new SqlAuthRepository($pdo);
-
+$jwtService = new JwtService();
 
 $resend = Resend::client(getenv('API_RESEND'));
 $mailerService = new MailerService($resend);
 
-$authService = new AuthService($userRepository, $authRepo, $mailerService);
+$authService = new AuthService($userRepository, $jwtService);
+$passwordResetService = new PasswordResetService(userRepo: $userRepository, authRepo: $authRepo, jwtService: $jwtService, mailer: $mailerService);
 
-$controller = new AuthController($authService);
+$controller = new AuthController($authService, $passwordResetService);
 
 $method = $_SERVER['REQUEST_METHOD'];
 

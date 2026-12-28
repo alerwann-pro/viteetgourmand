@@ -3,15 +3,18 @@
 namespace App\Controller;
 
 use App\Services\AuthService;
+use App\Services\PasswordResetService;
 
 class AuthController
 {
     private AuthService $authService;
+    private PasswordResetService $passwordResetService;
 
 
-    public function __construct(AuthService $authService)
+    public function __construct(AuthService $authService, PasswordResetService $passwordResetService)
     {
         $this->authService = $authService;
+        $this->passwordResetService = $passwordResetService;
     }
 
     public function login(): void
@@ -42,7 +45,7 @@ class AuthController
 
         try {
             // Le service gère la recherche en BDD, les tentatives, le token et le mail
-            $this->authService->create_user_token($data['email']);
+            $this->passwordResetService->createResetToken($data['email']);
 
             http_response_code(200);
             echo json_encode([
@@ -66,7 +69,7 @@ class AuthController
             return;
         }
 
-        $success = $this->authService->updatePassword($token, $data['password']);
+        $success = $this->passwordResetService->updatePassword($token, $data['password']);
 
         if (!$success) {
             http_response_code(400);

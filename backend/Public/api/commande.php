@@ -29,7 +29,7 @@ use App\Repository\ModifCommande\SqlModifCommandeRepository;
 use App\Controller\CommandeController;
 
 use App\Services\MailerService;
-use App\Services\AuthService;
+use App\Services\JwtService;
 use App\Services\OrderManager;
 use App\Middleware\AuthMiddleware;
 
@@ -41,10 +41,10 @@ $authRepo = new SqlAuthRepository($pdo);
 $resend = Resend::client(getenv('API_RESEND'));
 $mailer = new MailerService($resend);
 
-$authService = new AuthService($userRepo, $authRepo, $mailer);
 
+$jwtService = new JwtService();
 
-$authMiddleware = new AuthMiddleware($authService);
+$authMiddleware = new AuthMiddleware($jwtService, $userRepo);
 
 $userId = $authMiddleware->handle();
 
@@ -66,7 +66,6 @@ switch ($method) {
         if (isset($_GET['utilisateur'])) {
             $controller->getOneByUtilisateurId();
         } else if (isset($_GET['id'])) {
-
             $controller->getOne();
         } else if ($user->getRoleId() === 1) {
             $controller->getAll();

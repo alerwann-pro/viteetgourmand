@@ -2,15 +2,18 @@
 
 namespace App\Middleware;
 
-use App\Services\AuthService;
+use App\Repository\Users\UserRepositoryInterface;
+use App\Services\JwtService;
 
 class AuthMiddleware
 {
-    private AuthService $authService;
+    private JwtService $jwtService;
+    private UserRepositoryInterface $userRepo;
 
-    public function __construct(AuthService $authService)
+    public function __construct(JwtService $jwtService, UserRepositoryInterface $userRepo)
     {
-        $this->authService = $authService;
+        $this->jwtService = $jwtService;
+        $this->userRepo = $userRepo;
     }
 
 
@@ -30,7 +33,7 @@ class AuthMiddleware
         $token = $matches[1];
 
         // Validation du JWT via le service
-        $userId = $this->verifyJwt($token);
+        $userId = $this->jwtService->verifyToken($token);
 
         if (!$userId) {
             http_response_code(401);
@@ -42,34 +45,41 @@ class AuthMiddleware
     }
 
 
-    public function verifyJwt(string $token): ?int
+
+
+    public  function authenticate(): object
     {
-        $parts = explode('.', $token);
-        if (count($parts) !== 3) {
-            return null;
+        $userId = $this->handle();
+        $user = $this->userRepo->findById($userId);
+
+        if ($user === null) {
+            http_response_code(401);
+            echo json_encode(['error' => 'Utilisateur introuvable.']);
+            exit;
         }
 
-        [$base64Header, $base64Payload, $base64Signature] = $parts;
-
-        $secretKey = getenv('JWT_KEY');
-        $signature = hash_hmac('sha256', "$base64Header.$base64Payload", $secretKey, true);
-        $expectedSignature = $this->authService->base64UrlEncode($signature);
-
-
-        if (!hash_equals($expectedSignature, $base64Signature)) {
-            return null;
+        if (!$user->getIsActif()) {
+            http_response_code(403);
+            echo json_encode(['error' => 'Compte inactif.']);
+            exit;
         }
 
-        $payload = json_decode(base64_decode(strtr($base64Payload, '-_', '+/')), true);
+        return $user;
+    }
 
-        if (!$payload || !isset($payload['exp']) || !isset($payload['sub'])) {
-            return null;
+    public  function  authorizedRoles(object $user, array $allowedRoleIds): void
+    {
+        $roleId = (int) $user->getRoleId();
+
+        if (!in_array($roleId, $allowedRoleIds, true)) {
+            http_response_code(403);
+            echo json_encode(['error' => 'Accès refusé.']);
+            exit;
         }
-
-        if ($payload['exp'] < time()) {
-            return null;
-        }
-
-        return (int) $payload['sub'];
+    }
+    public function authenticateAndAuthorized(array $allowedRoleIds): void
+    {
+        $user = $this->authenticate();
+        $this->authorizedRoles($user, $allowedRoleIds);
     }
 }
